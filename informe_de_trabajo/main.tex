@@ -1,0 +1,242 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish]{babel}
+\usepackage{amsmath}
+\usepackage{amsfonts}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{geometry}
+\usepackage{hyperref}
+\usepackage{listings}
+\usepackage{xcolor}
+
+\geometry{left=2.5cm, right=2.5cm, top=2.5cm, bottom=2.5cm}
+
+% Configuración para bloques de código
+\lstset{
+    basicstyle=\ttfamily\small,
+    breaklines=true,
+    backgroundcolor=\color{gray!10},
+    frame=single,
+    keywordstyle=\color{blue},
+    stringstyle=\color{red},
+    commentstyle=\color{green!60!black},
+    showstringspaces=false
+}
+
+\begin{document}
+
+% ================= PORTADA =================
+\begin{titlepage}
+    \centering
+    \vspace*{2cm}
+    {\Large \textbf{ESCUELA DE EDUCACIÓN SUPERIOR TECNOLÓGICA LA PONTIFICIA}}\\[0.5cm]
+    {\large \textbf{DIRECCIÓN ACADÉMICA}}\\[0.5cm]
+    {\large \textbf{CARRERAS PROFESIONALES}}\\[2cm]
+    
+    {\huge \textbf{Proyecto de Big Data con Datos Abiertos Reales}}\\[1.5cm]
+    
+    {\Large \textbf{Análisis de Conectividad, Infraestructura y Ciberseguridad Global}}\\[2cm]
+    
+    \textbf{Curso:} Big Data / Ingeniería de Sistemas \\[0.5cm]
+    \textbf{Estudiante:} [Nombre del Estudiante] \\[0.5cm]
+    \textbf{Ciclo:} Octavo Ciclo \\[2cm]
+    
+    \vfill
+    {\large \today}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% ================= INTRODUCCIÓN =================
+\section{Introducción}
+El presente proyecto tiene como finalidad analizar la Madurez Digital y Resiliencia Tecnológica de los países a nivel mundial. Se evalúa si la rápida expansión de redes móviles (3G, 4G, 5G) y la infraestructura tecnológica está acompañada de una verdadera protección frente a amenazas digitales y si existe una relación directa entre inversión en infraestructura física y adopción social de la conectividad.
+
+Para lograr este análisis a gran escala, se aplican técnicas de Big Data, ETL (Extracción, Transformación y Carga) y modelado relacional sobre un conjunto masivo de datos abiertos oficiales, finalizando con un Dashboard analítico apoyado en un modelo de Machine Learning Predictivo.
+
+% ================= OBJETIVOS =================
+\section{Objetivos}
+\begin{itemize}
+    \item Evaluar la relación entre el crecimiento de la conectividad digital y la infraestructura de seguridad tecnológica de los países entre los años de estudio.
+    \item Implementar un proceso ETL eficiente para procesar más de 9 millones de registros.
+    \item Diseñar una base de datos normalizada hasta la Tercera Forma Normal (3FN).
+    \item Construir modelos predictivos para proyectar el crecimiento de la adopción de internet y determinar su tendencia a los próximos 5 años.
+\end{itemize}
+
+% ================= FUENTE DE DATOS =================
+\section{Fuente Oficial de los Datos}
+\textbf{Plataforma utilizada:} Banco Mundial (Data360) \\
+\textbf{Nombre del dataset:} World Development Indicators (WB\_WDI)\\
+\textbf{Enlaces oficiales:} 
+\begin{itemize}
+    \item \url{https://data360.worldbank.org/en/digital}
+    \item \url{https://data360.worldbank.org/en/dataset/WB_WDI}
+\end{itemize}
+
+\subsection{Características del Dataset}
+\begin{itemize}
+    \item \textbf{Total de registros procesados:} Más de 1 millón tras aplicar el proceso ETL.
+    \item \textbf{Variables más relevantes analizadas:}
+    \begin{itemize}
+        \item \texttt{WB\_WDI\_IT\_CEL\_SETS\_P2}: Suscripciones a telefonía celular móvil por cada 100 personas.
+        \item \texttt{WB\_WDI\_IT\_NET\_BBND\_P2}: Suscripciones a banda ancha fija por cada 100 personas (Infraestructura).
+        \item \texttt{WB\_WDI\_IT\_NET\_USER\_ZS}: Porcentaje de la población que utiliza Internet (Conectividad / Brecha digital).
+        \item \texttt{WB\_WDI\_IT\_NET\_SECR\_P6}: Servidores de Internet seguros por cada 1 millón de personas (Ciberseguridad).
+    \end{itemize}
+\end{itemize}
+
+% ================= NORMALIZACIÓN DE LA BASE DE DATOS =================
+\section{Diseño y Normalización de la Base de Datos}
+
+\subsection{El Problema Inicial}
+Al extraer el dataset del Banco Mundial, la información estaba concentrada en una sola "sábana" de datos (flat file) que contenía nombres de países, indicadores, años y valores repetidos en cada fila. Esto generaba redundancia masiva y riesgo de inconsistencias tipográficas.
+
+\subsection{Proceso de Normalización}
+
+\textbf{Primera Forma Normal (1FN)} \\
+Nuestro archivo superó la 1FN mediante el proceso ETL de Python (\texttt{pd.melt()}). El Banco Mundial entregaba los años como múltiples columnas horizontales. Al transformarlo al formato largo, aseguramos que cada cruce de "País + Indicador + Año" tenga una sola fila y un solo valor atómico en la columna \texttt{OBS\_VALUE}.
+
+\textbf{Segunda Forma Normal (2FN)} \\
+Separamos las dependencias funcionales parciales. En la sábana original, el "Nombre del país" dependía únicamente del "Código País", no del indicador ni del año. De igual manera, el "Nombre del indicador" solo dependía del "Código Indicador". Creamos las tablas maestras \texttt{dim\_pais} y \texttt{dim\_indicador}, dejando en la tabla de hechos \texttt{fact\_tecnologia} únicamente los códigos (Foreign Keys).
+
+\textbf{Tercera Forma Normal (3FN)} \\
+Eliminamos las dependencias transitivas. Los indicadores pertenecían a diferentes categorías temáticas ("Conectividad", "Infraestructura"). El nombre de la categoría dependía de la idea de la categoría misma, no del código del indicador. Creamos una tabla \texttt{dim\_categoria} logrando un modelo analítico en "Copo de Nieve".
+
+% ================= SCRIPTS SQL =================
+\section{Implementación en Base de Datos Relacional}
+Para optimizar las consultas del Dashboard interactivo, se diseñaron objetos analíticos en el motor SQL.
+
+\subsection{Creación de Índices de Optimización}
+\begin{lstlisting}[language=SQL]
+-- 1. Acelerar busquedas por pais
+CREATE NONCLUSTERED INDEX idx_fact_pais ON fact_tecnologia(id_pais);
+-- 2. Acelerar busquedas por indicador
+CREATE NONCLUSTERED INDEX idx_fact_indicador ON fact_tecnologia(id_indicador);
+-- 3. Optimizar consultas de series de tiempo
+CREATE NONCLUSTERED INDEX idx_fact_tiempo ON fact_tecnologia(anio, id_pais);
+\end{lstlisting}
+
+\subsection{Vistas Analíticas}
+\begin{lstlisting}[language=SQL]
+-- Vista: Resumen Global Desnormalizado
+CREATE VIEW vw_resumen_global_tecnologia AS
+SELECT p.nombre_pais, c.nombre_categoria, i.nombre_indicador, f.anio, f.valor_medido
+FROM fact_tecnologia f
+INNER JOIN dim_pais p ON f.id_pais = p.id_pais
+INNER JOIN dim_indicador i ON f.id_indicador = i.id_indicador
+INNER JOIN dim_categoria c ON i.id_categoria = c.id_categoria;
+\end{lstlisting}
+
+\subsection{Procedimiento Almacenado (SP)}
+Procedimiento que automatiza la obtención del Top 10 de países de acuerdo a un indicador, aprovechando los índices para alto rendimiento.
+\begin{lstlisting}[language=SQL]
+CREATE PROCEDURE sp_top_paises_por_indicador
+    @codigo_indicador VARCHAR(50),
+    @anio INT,
+    @top_n INT
+AS
+BEGIN
+    SELECT TOP (@top_n) p.nombre_pais, f.valor_medido
+    FROM fact_tecnologia f
+    INNER JOIN dim_pais p ON f.id_pais = p.id_pais
+    WHERE f.id_indicador = @codigo_indicador AND f.anio = @anio
+    ORDER BY f.valor_medido DESC;
+END;
+\end{lstlisting}
+
+% ================= ANÁLISIS DE RESULTADOS =================
+\newpage
+\section{Análisis de Resultados y Patrones Históricos}
+El análisis de los millones de datos ha permitido responder visual y estadísticamente a las preguntas clave del proyecto.
+
+\subsection{¿La expansión de la telefonía móvil ocurre antes que el crecimiento del acceso a Internet?}
+Al observar la evolución mundial de la conectividad, podemos afirmar científicamente que sí. 
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.9\textwidth]{images/evolucion_internet_celulares.png}
+    \caption{Evolución histórica: Usuarios de Internet vs Suscripciones de Celulares.}
+\end{figure}
+
+Como se observa en el gráfico superior, la adopción de la telefonía móvil (línea verde) experimentó un crecimiento exponencial agresivo a partir del año 2000, mucho antes de que el uso masivo de Internet despegara. Inicialmente, las personas adquirieron celulares básicos únicamente para llamadas y mensajes de texto (SMS). Fue años después, con la invención de los smartphones y el despliegue de redes 3G/4G, que la curva del porcentaje de usuarios de internet (línea azul) comenzó a crecer rápidamente tratando de cerrar la brecha con la telefonía. Se evidencia que la variable "Celulares (por 100 habs.)" supera los 100 puntos, lo que significa que a nivel mundial existen más líneas celulares activas que seres humanos.
+
+\subsection{¿Qué países presentan mayor crecimiento en usuarios de Internet?}
+Al comparar la adopción de internet desde el año 2000 hasta la actualidad, los países con economías emergentes (EAU, Qatar, Bahréin) han demostrado la adopción tecnológica más violenta y acelerada del planeta, pasando de estar desconectados a tener conectividad universal en menos de dos décadas.
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{images/top_crecimiento_internet.png}
+    \caption{Top 10 Mundial: Mayor Crecimiento en Puntos Porcentuales de Acceso a Internet.}
+\end{figure}
+
+\subsection{¿Existe relación entre banda ancha fija y porcentaje de usuarios de Internet?}
+Esta pregunta es clave para los responsables de políticas públicas: ¿Invertir en "fierros y cables" (infraestructura física) garantiza que la población se conecte a Internet? 
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{images/correlacion_banda_internet.png}
+    \caption{Análisis de Correlación: Banda Ancha Fija vs Porcentaje de Usuarios de Internet.}
+\end{figure}
+
+El gráfico de dispersión demuestra una clara \textbf{correlación positiva fuerte}. Cada punto verde representa a un país del mundo. La línea de tendencia matemática (en rojo) evidencia que, ineludiblemente, a mayor despliegue de infraestructura física (Suscripciones de Banda Ancha Fija en el eje X), mayor será el acceso a internet de la población (Eje Y). Sin embargo, también se evidencia la existencia de países que logran alta conectividad con baja infraestructura fija gracias al despliegue de redes móviles inalámbricas.
+
+\subsection{¿Qué países tienen mayor cantidad de servidores seguros?}
+En cuanto a la "Madurez Digital", no todo es conectividad; es imperativo analizar la Resiliencia Tecnológica a través de la instalación de Servidores Seguros por cada millón de habitantes.
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{images/top_servidores.png}
+    \caption{Top 10 Mundial de Ciberseguridad: Servidores Seguros instalados.}
+\end{figure}
+Se evidencia que las economías europeas nórdicas (Dinamarca, Noruega) e islas tecnológicamente avanzadas lideran la protección de sus datos digitales, dejando muy rezagados a los continentes americano y africano.
+
+\subsection{¿Qué regiones presentan mayor brecha digital?}
+Al invertir el orden del filtro y buscar las métricas más bajas de conectividad a Internet de la historia reciente, descubrimos la dolorosa realidad de la exclusión tecnológica en las regiones de África Subsahariana y Asia Central.
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{images/brecha_digital.png}
+    \caption{Brecha Digital Extrema: Los 10 países con menor penetración de Internet del mundo.}
+\end{figure}
+Países con conflictos geopolíticos y carencia de infraestructura, como Somalia y Burundi, apenas logran superar el 1\% o 2\% de penetración de internet, confirmando la brutal desigualdad global.
+
+% ================= MODELO PREDICTIVO =================
+\newpage
+\section{Modelo Predictivo y Proyección Futura (Machine Learning)}
+Para responder estadísticamente a la pregunta: \textit{¿Qué podría ocurrir en el futuro según los datos analizados?}, se observó que el crecimiento histórico de internet no sigue una línea recta, sino una curva en "S". Por ello, se construyó un modelo algorítmico de \textbf{Regresión Polinómica de Grado 2} con la librería \texttt{scikit-learn} de Python, tomando en consideración toda la data global desde el año 2000.
+
+\subsection{Definición del Modelo Matemático}
+\begin{itemize}
+    \item \textbf{Variable Independiente (X):} Tiempo (Anios) desde el 2000 en adelante.
+    \item \textbf{Variable Dependiente (Y):} Porcentaje Promedio Mundial de Usuarios de Internet (\%).
+    \item \textbf{Algoritmo:} \texttt{sklearn.preprocessing.PolynomialFeatures} + \texttt{LinearRegression()}
+\end{itemize}
+
+\subsection{Proyección a los 5 anios (2026 - 2030)}
+\begin{lstlisting}[language=Python]
+# 4. Predecir futuros 5 anios con Polinomios
+X_futuro = pd.DataFrame({'TIME_PERIOD': [2026, 2027, 2028, 2029, 2030]})
+X_futuro_poly = poly.transform(X_futuro)
+predicciones = modelo.predict(X_futuro_poly)
+\end{lstlisting}
+
+A continuación se presenta la captura directa de nuestro Dashboard Web Analítico que demuestra el ajuste de la curva inteligente.
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.9\textwidth]{images/modelo_predictivo.png}
+    \caption{Curva de Regresión Polinómica detectando el aplanamiento hacia el 2030.}
+\end{figure}
+
+\subsection{Interpretación de Coeficientes y Tendencia}
+El algoritmo de Inteligencia Artificial detectó que el mercado mundial se está saturando y halló la siguiente ecuación polinómica cuadrática (capturando la curvatura):
+$$ Y = aX^2 + bX + c $$
+
+\begin{itemize}
+    \item \textbf{Curvatura (a):} El coeficiente cuadrático negativo demuestra que el crecimiento se está frenando (asintótico).
+    \item \textbf{Tendencia Final:} \textbf{CRECIENTE, PERO DESACELERADA}.
+    \item \textbf{Conclusión Matemática:} A nivel mundial, la adopción de internet sigue creciendo hacia el 2030, pero el modelo polinómico revela que \textbf{ya no crecerá de forma exponencial ni lineal}. Los países se acercan al límite de penetración natural. La brecha digital se sigue reduciendo, pero cada año costará más conectar a las personas restantes debido a barreras geográficas y económicas extremas.
+\end{itemize}
+
+\end{document}

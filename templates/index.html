@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Big Data - Conectividad V5</title>
+    
+    <!-- Bootstrap CSS y Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="/static/css/style.css">
+    
+    <!-- Google Charts (Para GeoChart) -->
+    <script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
+    <!-- Chart.js (Para gráficas) -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-light">
+
+    <!-- Navegación y Buscador -->
+    <nav class="navbar navbar-dark bg-dark mb-4 shadow-sm py-3 sticky-top">
+        <div class="container d-flex justify-content-between align-items-center">
+            <span class="navbar-brand mb-0 h1"><i class="bi bi-bar-chart-fill text-primary"></i> Big Data: Análisis y Predicción</span>
+            
+            <div class="d-flex w-25">
+                <select id="countrySelect" class="form-select form-select-sm shadow-sm" onchange="cargarDatosPais()">
+                    <option value="GLOBAL" selected>🌍 Todo el Mundo (Global)</option>
+                </select>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        
+        <!-- Pestañas de Navegación -->
+        <ul class="nav nav-tabs mb-4 border-0" id="dashboardTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active fw-bold text-primary rounded-top border-bottom-0 shadow-sm mx-1" id="tab-conectividad" data-bs-toggle="tab" data-bs-target="#panel-conectividad" type="button" role="tab" onclick="cambiarMapa('conectividad')"><i class="bi bi-globe"></i> Conectividad</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link fw-bold text-danger rounded-top border-bottom-0 shadow-sm mx-1" id="tab-seguridad" data-bs-toggle="tab" data-bs-target="#panel-seguridad" type="button" role="tab" onclick="cambiarMapa('ciberseguridad')"><i class="bi bi-shield-lock-fill"></i> Ciberseguridad</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link fw-bold text-warning text-dark rounded-top border-bottom-0 shadow-sm mx-1" id="tab-infraestructura" data-bs-toggle="tab" data-bs-target="#panel-infraestructura" type="button" role="tab" onclick="cambiarMapa('infraestructura')"><i class="bi bi-hdd-network-fill"></i> Infraestructura</button>
+            </li>
+            <li class="nav-item ms-auto" role="presentation">
+                <button class="nav-link fw-bold text-success rounded-top border-bottom-0 shadow-sm mx-1" id="tab-analisis" data-bs-toggle="tab" data-bs-target="#panel-analisis" type="button" role="tab" onclick="cargarAnalisisGlobal()"><i class="bi bi-pie-chart-fill"></i> Análisis Global y Respuestas</button>
+            </li>
+        </ul>
+
+        <!-- Contenido de las Pestañas -->
+        <div class="tab-content fade-in" id="dashboardTabsContent">
+            
+            <!-- PESTAÑA: CONECTIVIDAD -->
+            <div class="tab-pane fade show active" id="panel-conectividad" role="tabpanel">
+                <div class="row">
+                    <!-- Mapa -->
+                    <div class="col-12 mb-4">
+                        <div class="card shadow-sm border-0">
+                            <div class="card-header bg-white border-0 pt-4 pb-0 text-center">
+                                <h4 class="card-title text-primary fw-bold"><i class="bi bi-map"></i> Mapa Mundial: Penetración de Internet</h4>
+                                <p class="text-muted small">Porcentaje (%) de la población que utiliza internet en cada país.</p>
+                            </div>
+                            <div class="card-body">
+                                <div id="mapa_conectividad" style="width: 100%; height: 400px;"></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Tarjetas KPI Conectividad (Ocultas por defecto) -->
+                    <div class="col-12 mb-4 country-kpi-container" style="display: none;">
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="card bg-primary text-white text-center shadow-sm border-0 h-100 py-3">
+                                    <div class="card-body">
+                                        <h6 class="text-uppercase fw-bold opacity-75"><i class="bi bi-bullseye"></i> Último Registro</h6>
+                                        <h2 class="display-5 fw-bold mb-0" id="kpi-con-actual">--%</h2>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4 mt-3 mt-md-0">
+                                <div class="card bg-success text-white text-center shadow-sm border-0 h-100 py-3">
+                                    <div class="card-body">
+                                        <h6 class="text-uppercase fw-bold opacity-75"><i class="bi bi-clock-history"></i> Crecimiento (10 años)</h6>
+                                        <h2 class="display-5 fw-bold mb-0" id="kpi-con-crecimiento">--</h2>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4 mt-3 mt-md-0">
+                                <div class="card bg-dark text-white text-center shadow-sm border-0 h-100 py-3">
+                                    <div class="card-body">
+                                        <h6 class="text-uppercase fw-bold text-warning opacity-75"><i class="bi bi-cpu"></i> Proyección IA (2030)</h6>
+                                        <h2 class="display-5 fw-bold mb-0" id="kpi-con-proyeccion">--%</h2>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Gráfico Histórico -->
+                    <div class="col-12 mb-4 country-chart-container" style="display: none;">
+                        <div class="card shadow-sm border-0">
+                            <div class="card-header bg-white border-0 pt-4 pb-0">
+                                <h5 class="card-title text-primary fw-bold"><i class="bi bi-graph-up"></i> Evolución: <span class="country-name-label"></span></h5>
+                                <p class="text-muted small">Crecimiento histórico de Usuarios de Internet (%) vs Suscripciones Celulares (por cada 100 habitantes).</p>
+                            </div>
+                            <div class="card-body">
+                                <div class="chart-container" style="position: relative; height:300px;">
+                                    <canvas id="chartConectividadPais"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Modelo Predictivo Conectividad -->
+                    <div class="col-12 mb-5">
+                        <div class="card shadow-lg border-0">
+                            <div class="card-header bg-dark text-white border-0 pt-3 pb-2 text-center">
+                                <h5 class="card-title text-primary fw-bold mb-0"><i class="bi bi-cpu"></i> Modelo Predictivo: Conectividad (<span class="mlContextLabel">Global</span>)</h5>
+                            </div>
+                            <div class="card-body row bg-light mt-0">
+                                <div class="col-12 mb-3">
+                                    <div class="p-2 bg-white border rounded shadow-sm">
+                                        <table class="table table-sm table-bordered mb-0">
+                                            <thead class="table-light"><tr><th style="width: 50%"><i class="bi bi-arrow-right-short text-success"></i> Variable Independiente (X)</th><th><i class="bi bi-arrow-up-short text-primary"></i> Variable Dependiente (Y)</th></tr></thead>
+                                            <tbody><tr><td class="text-center">Tiempo (Años)</td><td class="text-center fw-bold text-primary">Usuarios de Internet (%)</td></tr></tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                                <div class="col-md-8">
+                                    <div class="chart-container bg-white rounded shadow-sm p-2 border" style="position: relative; height:300px;">
+                                        <canvas id="mlChartConectividad"></canvas>
+                                    </div>
+                                </div>
+                                <div class="col-md-4 mt-3 mt-md-0 d-flex flex-column justify-content-start">
+                                    <div class="p-3 bg-white rounded shadow-sm border h-100">
+                                        <h6 class="text-secondary fw-bold mb-1"><i class="bi bi-calculator"></i> Ecuación de Regresión</h6>
+                                        <p id="mlEqConectividad" class="font-monospace bg-dark text-warning p-1 rounded text-center mb-3">Calculando...</p>
+                                        <h6 class="text-secondary fw-bold mb-1"><i class="bi bi-graph-up-arrow"></i> Tendencia</h6>
+                                        <p id="mlTendConectividad" class="border-start border-4 border-primary ps-2 bg-light p-1 rounded mb-3">...</p>
+                                        <p id="mlIntConectividad" class="small text-muted mb-0">Cargando interpretación...</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PESTAÑA: CIBERSEGURIDAD -->
+            <div class="tab-pane fade" id="panel-seguridad" role="tabpanel">
+                <div class="row">
+                    <!-- Mapa -->
+                    <div class="col-12 mb-4">
+                        <div class="card shadow-sm border-0">
+                            <div class="card-header bg-white border-0 pt-4 pb-0 text-center">
+                                <h4 class="card-title text-danger fw-bold"><i class="bi bi-map-fill"></i> Mapa Mundial: Infraestructura de Ciberseguridad</h4>
+                                <p class="text-muted small">Cantidad de Servidores Seguros por cada 1 Millón de personas.</p>
+                            </div>
+                            <div class="card-body">
+                                <div id="mapa_seguridad" style="width: 100%; height: 400px;"></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Tarjetas KPI Ciberseguridad -->
+                    <div class="col-12 mb-4 country-kpi-container" style="display: none;">
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="card bg-danger text-white text-center shadow-sm border-0 h-100 py-3">
+                                    <div class="card-body">
+                                        <h6 class="text-uppercase fw-bold opacity-75"><i class="bi bi-bullseye"></i> Último Registro</h6>
+                                        <h2 class="display-5 fw-bold mb-0" id="kpi-seg-actual">--</h2>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4 mt-3 mt-md-0">
+                                <div class="card bg-success text-white text-center shadow-sm border-0 h-100 py-3">
+                                    <div class="card-body">
+                                        <h6 class="text-uppercase fw-bold opacity-75"><i class="bi bi-clock-history"></i> Crecimiento (10 años)</h6>
+                                        <h2 class="display-5 fw-bold mb-0" id="kpi-seg-crecimiento">--</h2>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4 mt-3 mt-md-0">
+                                <div class="card bg-dark text-white text-center shadow-sm border-0 h-100 py-3">
+                                    <div class="card-body">
+                                        <h6 class="text-uppercase fw-bold text-warning opacity-75"><i class="bi bi-cpu"></i> Proyección IA (2030)</h6>
+                                        <h2 class="display-5 fw-bold mb-0" id="kpi-seg-proyeccion">--</h2>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Gráfico Histórico -->
+                    <div class="col-12 mb-4 country-chart-container" style="display: none;">
+                        <div class="card shadow-sm border-0">
+                            <div class="card-header bg-white border-0 pt-4 pb-0">
+                                <h5 class="card-title text-danger fw-bold"><i class="bi bi-shield-check"></i> Inversión en Seguridad: <span class="country-name-label"></span></h5>
+                                <p class="text-muted small">Evolución histórica de Servidores Seguros implementados (Medido en cantidad por cada 1 Millón de habitantes).</p>
+                            </div>
+                            <div class="card-body">
+                                <div class="chart-container" style="position: relative; height:300px;">
+                                    <canvas id="chartSeguridadPais"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Modelo Predictivo Ciberseguridad -->
+                    <div class="col-12 mb-5">
+                        <div class="card shadow-lg border-0">
+                            <div class="card-header bg-dark text-white border-0 pt-3 pb-2 text-center">
+                                <h5 class="card-title text-danger fw-bold mb-0"><i class="bi bi-cpu"></i> Modelo Predictivo: Ciberseguridad (<span class="mlContextLabel">Global</span>)</h5>
+                            </div>
+                            <div class="card-body row bg-light mt-0">
+                                <div class="col-12 mb-3">
+                                    <div class="p-2 bg-white border rounded shadow-sm">
+                                        <table class="table table-sm table-bordered mb-0">
+                                            <thead class="table-light"><tr><th style="width: 50%"><i class="bi bi-arrow-right-short text-success"></i> Variable Independiente (X)</th><th><i class="bi bi-arrow-up-short text-danger"></i> Variable Dependiente (Y)</th></tr></thead>
+                                            <tbody><tr><td class="text-center">Tiempo (Años)</td><td class="text-center fw-bold text-danger">Servidores Seguros (por 1M habs.)</td></tr></tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                                <div class="col-md-8">
+                                    <div class="chart-container bg-white rounded shadow-sm p-2 border" style="position: relative; height:300px;">
+                                        <canvas id="mlChartSeguridad"></canvas>
+                                    </div>
+                                </div>
+                                <div class="col-md-4 mt-3 mt-md-0 d-flex flex-column justify-content-start">
+                                    <div class="p-3 bg-white rounded shadow-sm border h-100">
+                                        <h6 class="text-secondary fw-bold mb-1"><i class="bi bi-calculator"></i> Ecuación de Regresión</h6>
+                                        <p id="mlEqSeguridad" class="font-monospace bg-dark text-warning p-1 rounded text-center mb-3">Calculando...</p>
+                                        <h6 class="text-secondary fw-bold mb-1"><i class="bi bi-graph-up-arrow"></i> Tendencia</h6>
+                                        <p id="mlTendSeguridad" class="border-start border-4 border-danger ps-2 bg-light p-1 rounded mb-3">...</p>
+                                        <p id="mlIntSeguridad" class="small text-muted mb-0">Cargando interpretación...</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PESTAÑA: INFRAESTRUCTURA -->
+            <div class="tab-pane fade" id="panel-infraestructura" role="tabpanel">
+                <div class="row">
+                    <!-- Mapa -->
+                    <div class="col-12 mb-4">
+                        <div class="card shadow-sm border-0">
+                            <div class="card-header bg-white border-0 pt-4 pb-0 text-center">
+                                <h4 class="card-title text-warning fw-bold text-dark"><i class="bi bi-pin-map-fill"></i> Mapa Mundial: Banda Ancha Fija</h4>
+                                <p class="text-muted small">Suscripciones de banda ancha fija por cada 100 habitantes.</p>
+                            </div>
+                            <div class="card-body">
+                                <div id="mapa_infraestructura" style="width: 100%; height: 400px;"></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Tarjetas KPI Infraestructura -->
+                    <div class="col-12 mb-4 country-kpi-container" style="display: none;">
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="card bg-warning text-dark text-center shadow-sm border-0 h-100 py-3">
+                                    <div class="card-body">
+                                        <h6 class="text-uppercase fw-bold opacity-75"><i class="bi bi-bullseye"></i> Último Registro</h6>
+                                        <h2 class="display-5 fw-bold mb-0" id="kpi-inf-actual">--</h2>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4 mt-3 mt-md-0">
+                                <div class="card bg-success text-white text-center shadow-sm border-0 h-100 py-3">
+                                    <div class="card-body">
+                                        <h6 class="text-uppercase fw-bold opacity-75"><i class="bi bi-clock-history"></i> Crecimiento (10 años)</h6>
+                                        <h2 class="display-5 fw-bold mb-0" id="kpi-inf-crecimiento">--</h2>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4 mt-3 mt-md-0">
+                                <div class="card bg-dark text-white text-center shadow-sm border-0 h-100 py-3">
+                                    <div class="card-body">
+                                        <h6 class="text-uppercase fw-bold text-warning opacity-75"><i class="bi bi-cpu"></i> Proyección IA (2030)</h6>
+                                        <h2 class="display-5 fw-bold mb-0" id="kpi-inf-proyeccion">--</h2>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Gráfico Histórico -->
+                    <div class="col-12 mb-4 country-chart-container" style="display: none;">
+                        <div class="card shadow-sm border-0">
+                            <div class="card-header bg-white border-0 pt-4 pb-0">
+                                <h5 class="card-title text-warning fw-bold text-dark"><i class="bi bi-router-fill"></i> Despliegue de Fibra/Cobre: <span class="country-name-label"></span></h5>
+                                <p class="text-muted small">Crecimiento histórico de Suscripciones de Banda Ancha Fija (Medido en cantidad por cada 100 habitantes).</p>
+                            </div>
+                            <div class="card-body">
+                                <div class="chart-container" style="position: relative; height:300px;">
+                                    <canvas id="chartInfraestructuraPais"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Modelo Predictivo Infraestructura -->
+                    <div class="col-12 mb-5">
+                        <div class="card shadow-lg border-0">
+                            <div class="card-header bg-dark text-white border-0 pt-3 pb-2 text-center">
+                                <h5 class="card-title text-warning fw-bold mb-0"><i class="bi bi-cpu"></i> Modelo Predictivo: Infraestructura (<span class="mlContextLabel">Global</span>)</h5>
+                            </div>
+                            <div class="card-body row bg-light mt-0">
+                                <div class="col-12 mb-3">
+                                    <div class="p-2 bg-white border rounded shadow-sm">
+                                        <table class="table table-sm table-bordered mb-0">
+                                            <thead class="table-light"><tr><th style="width: 50%"><i class="bi bi-arrow-right-short text-success"></i> Variable Independiente (X)</th><th><i class="bi bi-arrow-up-short text-warning"></i> Variable Dependiente (Y)</th></tr></thead>
+                                            <tbody><tr><td class="text-center">Tiempo (Años)</td><td class="text-center fw-bold text-warning text-dark">Banda Ancha Fija (por 100 habs.)</td></tr></tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                                <div class="col-md-8">
+                                    <div class="chart-container bg-white rounded shadow-sm p-2 border" style="position: relative; height:300px;">
+                                        <canvas id="mlChartInfraestructura"></canvas>
+                                    </div>
+                                </div>
+                                <div class="col-md-4 mt-3 mt-md-0 d-flex flex-column justify-content-start">
+                                    <div class="p-3 bg-white rounded shadow-sm border h-100">
+                                        <h6 class="text-secondary fw-bold mb-1"><i class="bi bi-calculator"></i> Ecuación de Regresión</h6>
+                                        <p id="mlEqInfraestructura" class="font-monospace bg-dark text-warning p-1 rounded text-center mb-3">Calculando...</p>
+                                        <h6 class="text-secondary fw-bold mb-1"><i class="bi bi-graph-up-arrow"></i> Tendencia</h6>
+                                        <p id="mlTendInfraestructura" class="border-start border-4 border-warning ps-2 bg-light p-1 rounded mb-3">...</p>
+                                        <p id="mlIntInfraestructura" class="small text-muted mb-0">Cargando interpretación...</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PESTAÑA: ANÁLISIS GLOBAL (NUEVA) -->
+            <div class="tab-pane fade" id="panel-analisis" role="tabpanel">
+                <div class="row">
+                    <div class="col-12 text-center mb-4">
+                        <h2 class="fw-bold text-success"><i class="bi bi-journal-check"></i> Respuestas a Preguntas de Investigación</h2>
+                        <p class="text-muted">Análisis estadístico global para responder a las interrogantes del informe.</p>
+                    </div>
+
+                    <!-- Grafico 1: Top 10 Internet -->
+                    <div class="col-md-6 mb-4">
+                        <div class="card shadow-sm border-0 h-100">
+                            <div class="card-header bg-white border-0 pt-4 pb-0 text-center">
+                                <h6 class="card-title text-primary fw-bold">¿Qué países tienen mayor acceso a Internet?</h6>
+                                <p class="text-muted small">Top 10 Liderazgo Mundial (%)</p>
+                            </div>
+                            <div class="card-body">
+                                <div class="chart-container" style="position: relative; height:300px;"><canvas id="chartTopInternet"></canvas></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Grafico 2: Peores 10 Internet -->
+                    <div class="col-md-6 mb-4">
+                        <div class="card shadow-sm border-0 h-100">
+                            <div class="card-header bg-white border-0 pt-4 pb-0 text-center">
+                                <h6 class="card-title text-danger fw-bold">¿Qué regiones presentan mayor Brecha Digital?</h6>
+                                <p class="text-muted small">Top 10 Países más rezagados (%)</p>
+                            </div>
+                            <div class="card-body">
+                                <div class="chart-container" style="position: relative; height:300px;"><canvas id="chartBrechaDigital"></canvas></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Grafico 3: Top Servidores -->
+                    <div class="col-md-6 mb-4">
+                        <div class="card shadow-sm border-0 h-100">
+                            <div class="card-header bg-white border-0 pt-4 pb-0 text-center">
+                                <h6 class="card-title text-dark fw-bold">¿Qué países tienen mayor cantidad de Servidores Seguros?</h6>
+                                <p class="text-muted small">Top 10 Mundial (por 1M habs.)</p>
+                            </div>
+                            <div class="card-body">
+                                <div class="chart-container" style="position: relative; height:300px;"><canvas id="chartTopServidores"></canvas></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Grafico 4: Correlacion -->
+                    <div class="col-md-6 mb-4">
+                        <div class="card shadow-sm border-0 h-100">
+                            <div class="card-header bg-white border-0 pt-4 pb-0 text-center">
+                                <h6 class="card-title text-success fw-bold">¿Existe relación entre Banda Ancha Fija y Usuarios de Internet?</h6>
+                                <p class="text-muted small">Gráfico de Dispersión (Correlación)</p>
+                            </div>
+                            <div class="card-body">
+                                <div class="chart-container" style="position: relative; height:300px;"><canvas id="chartCorrelacion"></canvas></div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+        </div> <!-- Fin Tab Content -->
+    </div>
+
+    <!-- Cargar JS -->
+    <script src="/static/js/dashboard.js"></script>
+</body>
+</html>
